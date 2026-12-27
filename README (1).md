@@ -1,0 +1,69 @@
+# Delivery Optimization Platform
+
+An end-to-end data project for food delivery operations: data modelling with dbt, machine learning, orchestration with Airflow and a Streamlit dashboard.
+
+> **Note:** all data in this project is **synthetic** (50,000 orders, 200 captains, 80 restaurants). Results describe the generated data, not a real business.
+
+## Architecture
+
+~~~mermaid
+flowchart LR
+    G[generator.py] --> D[(DuckDB)]
+    D --> T[dbt: staging and marts]
+    D --> M[ML models]
+    D --> S[Streamlit dashboard]
+    A[Airflow] -.runs.-> T
+    A -.runs.-> M
+~~~
+
+## Pipeline
+
+Airflow runs three tasks in order: `dbt_build` → `train_delay_model` → `train_demand_model`.
+
+![Airflow pipeline](docs/airflow-pipeline.png)
+
+## Dashboard
+
+![Dashboard](docs/dashboard.png)
+
+## Results
+
+Delay prediction (XGBoost), on a test set of 10,000 orders:
+
+| Accuracy | Precision | Recall | F1 |
+|---|---|---|---|
+| 72.9% | 76.3% | 72.8% | 74.5% |
+
+## Tech stack
+
+Python, DuckDB, dbt, XGBoost, scikit-learn, Apache Airflow, Docker, Streamlit, Plotly
+
+## Getting started
+
+~~~bash
+git clone https://github.com/meshal-ahmad/delivery-optimization-platform.git
+cd delivery-optimization-platform
+pip install -r requirements.txt
+
+# Check the database
+python src/check_data.py
+
+# Build and test the dbt models
+(cd delivery_dbt && dbt build --profiles-dir .)
+
+# Start the dashboard
+streamlit run src/dashboard.py
+~~~
+
+### Airflow (requires Docker)
+
+~~~bash
+bash run_airflow.sh
+~~~
+
+Open port 8080 and sign in as `admin`. The script prints how to get the password.
+
+## Optional cloud integrations
+
+- `src/upload_to_s3.py` uploads the raw CSV files to AWS S3 (credentials in `.env`).
+- `src/dashboard_snowflake.py` is a Snowflake version of the dashboard. It also needs `snowflake-connector-python`.
