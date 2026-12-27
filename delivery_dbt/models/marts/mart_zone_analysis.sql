@@ -1,5 +1,5 @@
 with orders as (
-    select * from PUBLIC.stg_orders
+    select * from {{ ref('stg_orders') }}
 ),
 
 zone_stats as (

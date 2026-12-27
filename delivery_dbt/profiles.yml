@@ -1,0 +1,6 @@
+delivery_dbt:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: ../data/delivery.db

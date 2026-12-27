@@ -1,0 +1,6 @@
+FROM apache/airflow:3.2.0-python3.12
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1
+USER airflow
+ENV PIP_USER=false
+RUN python -m venv /home/airflow/job-venv && /home/airflow/job-venv/bin/pip install --no-cache-dir duckdb==1.5.3 pandas==3.0.3 numpy==2.4.6 scikit-learn==1.8.0 xgboost==3.5.0 joblib dbt-duckdb==1.10.1 python-dotenv

@@ -1,9 +1,9 @@
 with orders as (
-    select * from PUBLIC.stg_orders
+    select * from {{ ref('stg_orders') }}
 ),
 
 captains as (
-    select * from PUBLIC.stg_captains
+    select * from {{ ref('stg_captains') }}
 ),
 
 captain_stats as (

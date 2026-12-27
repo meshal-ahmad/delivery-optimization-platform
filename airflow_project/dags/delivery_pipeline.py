@@ -1,36 +1,29 @@
-from airflow import DAG
-from airflow.operators.bash import BashOperator
 from datetime import datetime, timedelta
 
-default_args = {
-    'owner': 'delivery-team',
-    'retries': 1,
-    'retry_delay': timedelta(minutes=5),
-}
+from airflow import DAG
+from airflow.providers.standard.operators.bash import BashOperator
+
+BIN = "/home/airflow/job-venv/bin"
 
 with DAG(
-    dag_id='delivery_optimization_pipeline',
-    default_args=default_args,
-    description='Daily Delivery Optimization Pipeline',
-    schedule='0 1 * * *',
+    dag_id="delivery_optimization_pipeline",
+    schedule="0 1 * * *",
     start_date=datetime(2026, 1, 1),
     catchup=False,
-    tags=['delivery', 'ml', 'pipeline'],
+    default_args={"retries": 1, "retry_delay": timedelta(minutes=1)},
+    tags=["delivery", "ml", "pipeline"],
 ) as dag:
-
-    t1 = BashOperator(
-        task_id='generate_data',
-        bash_command='echo "Task 1: Generate Data - OK"',
+    dbt_build = BashOperator(
+        task_id="dbt_build",
+        bash_command=f"cd /opt/project/delivery_dbt && {BIN}/dbt build --profiles-dir .",
+    )
+    delay_model = BashOperator(
+        task_id="train_delay_model",
+        bash_command=f"cd /opt/project && {BIN}/python src/ml_model.py",
+    )
+    demand_model = BashOperator(
+        task_id="train_demand_model",
+        bash_command=f"cd /opt/project && {BIN}/python src/ml_demand.py",
     )
 
-    t2 = BashOperator(
-        task_id='run_analysis',
-        bash_command='echo "Task 2: Run Analysis - OK"',
-    )
-
-    t3 = BashOperator(
-        task_id='run_ml_model',
-        bash_command='echo "Task 3: Run ML Model - OK"',
-    )
-
-    t1 >> t2 >> t3
+    dbt_build >> delay_model >> demand_model
