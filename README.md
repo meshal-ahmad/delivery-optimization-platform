@@ -1,148 +1,85 @@
-# 🚀 Delivery Optimization Platform
+# Delivery Optimization Platform
 
-> Enterprise-grade data engineering platform for delivery operations intelligence — built with AWS S3, dbt, Apache Airflow, and XGBoost ML models.
+An end-to-end data project for food delivery operations: data modelling with dbt, machine learning, orchestration with Airflow and a Streamlit dashboard.
 
----
+> **Note:** all data in this project is **synthetic** (50,000 orders, 200 captains, 80 restaurants). Results describe the generated data, not a real business.
 
-## 📊 Live Dashboard
-> Built with Streamlit — runs locally after setup
-
----
-
-## 🏗️ Architecture
-
-```
-Data Generation (Python + Faker)
-        ↓
-AWS S3 Data Lake (Bronze Layer)
-        ↓
-dbt Transformations (Silver + Gold)
-        ↓
-ML Models (XGBoost)
-        ↓
-Airflow Orchestration (Docker)
-        ↓
-Streamlit Dashboard
-```
-
----
-
-## ⚡ What This Platform Does
+## What it does
 
 | Feature | Description |
 |---|---|
-| 🔮 Delay Prediction | XGBoost model predicts order delays with 79.3% accuracy |
-| 📈 Demand Forecasting | Forecasts order volume per zone with 98.1% accuracy |
-| 🗺️ Zone Intelligence | Identifies high-risk areas in real-time |
-| 👨‍✈️ Captain Analytics | Tracks and ranks captain performance |
-| ⚙️ Auto Pipeline | Airflow DAG runs the full pipeline daily |
+| Delay prediction | XGBoost model that predicts whether an order will be delayed |
+| Demand forecasting | Model that forecasts order volume by district and hour |
+| Zone analysis | dbt mart and district-level metrics |
+| Captain analytics | Tracks captain performance |
+| Automated pipeline | Airflow DAG scheduled daily at 01:00 UTC |
 
----
+## Architecture
 
-## 🛠️ Tech Stack
+~~~mermaid
+flowchart LR
+    G[generator.py] --> D[(DuckDB)]
+    D --> T[dbt: staging and marts]
+    D --> M[ML models]
+    D --> S[Streamlit dashboard]
+    A[Airflow] -.runs.-> T
+    A -.runs.-> M
+~~~
 
-| Layer | Tools |
-|---|---|
-| Data Generation | Python, Faker, Pandas |
-| Cloud Storage | AWS S3 |
-| Data Warehouse | snowflake |
-| Transformations | dbt-core |
-| Orchestration | Apache Airflow, Docker |
-| Machine Learning | XGBoost, Scikit-learn |
-| Dashboard | Streamlit, Plotly |
-| Version Control | Git, GitHub |
+## Pipeline
 
----
+Airflow runs three tasks in order: `dbt_build` → `train_delay_model` → `train_demand_model`.
 
-## 📁 Project Structure
+![Airflow pipeline](docs/airflow-pipeline.png)
 
-```
-delivery-optimization/
-├── src/
-│   ├── generator.py          # Generates 50,000 realistic orders
-│   ├── analysis.py           # Operational analysis queries
-│   ├── upload_to_s3.py       # Uploads data to AWS S3
-│   ├── ml_model.py           # Delay prediction model (XGBoost)
-│   ├── ml_demand.py          # Demand forecasting model
-│   └── dashboard.py          # Streamlit dashboard
-├── delivery_dbt/
-│   ├── models/staging/       # Staging models (Bronze → Silver)
-│   └── models/marts/         # Mart models (Silver → Gold)
-├── airflow_project/
-│   └── dags/                 # Airflow DAGs
-├── models/                   # Saved ML models (.pkl)
-├── data/
-│   ├── raw/                  # CSV files
-│   └── delivery.db           # DuckDB database
-└── docker-compose.yml        # Airflow + Docker setup
-```
+## Dashboard
 
----
+![Dashboard](docs/dashboard.png)
 
-## 🚀 Quick Start
+## Results
 
-```bash
-# 1. Clone the repo
+Delay prediction (XGBoost), on a test set of 10,000 orders:
+
+| Accuracy | Precision | Recall | F1 |
+|---|---|---|---|
+| 72.9% | 76.3% | 72.8% | 74.5% |
+
+## Tech stack
+
+Python, DuckDB, dbt, XGBoost, scikit-learn, Apache Airflow, Docker, Streamlit, Plotly
+
+## Getting started
+
+~~~bash
 git clone https://github.com/meshal-ahmad/delivery-optimization-platform.git
 cd delivery-optimization-platform
+pip install -r requirements.txt
 
-# 2. Create virtual environment
-python -m venv venv
-venv\Scripts\activate
+# Check the database
+python src/check_data.py
 
-# 3. Install dependencies
-pip install faker pandas duckdb pyarrow boto3 python-dotenv
-pip install dbt-core dbt-duckdb
-pip install scikit-learn xgboost joblib
-pip install streamlit plotly
+# Build and test the dbt models
+(cd delivery_dbt && dbt build --profiles-dir .)
 
-# 4. Generate data
-python src/generator.py
-
-# 5. Run dbt transformations
-cd delivery_dbt
-dbt run
-dbt test
-
-# 6. Train ML models
-cd ..
-python src/ml_model.py
-python src/ml_demand.py
-
-# 7. Launch dashboard
+# Start the dashboard
 streamlit run src/dashboard.py
-```
+~~~
 
----
+### Airflow (requires Docker)
 
-## 📈 ML Model Results
+~~~bash
+bash run_airflow.sh
+~~~
 
-| Model | Metric | Score |
-|---|---|---|
-| Delay Prediction | Accuracy | 79.3% |
-| Delay Prediction | F1 Score | 80.0% |
-| Demand Forecasting | MAPE | 1.9% |
+Open port 8080 and sign in as `admin`. The script prints how to get the password.
 
-### Key Findings
-- **Prep time** is the #1 delay factor (41.2% importance)
-- **Stormy weather** increases delay rate to 67.2%
-- **Peak hours** (19:00–21:00) show highest delay risk
+To regenerate the synthetic data, run `python src/generator.py`. This may overwrite the existing data.
 
----
+## Optional cloud integrations
 
-## 🔄 Airflow Pipeline
+- `src/upload_to_s3.py` uploads the raw CSV files to AWS S3 (credentials in `.env`).
+- `src/dashboard_snowflake.py` is a Snowflake version of the dashboard. It also needs `snowflake-connector-python`.
 
-```
-generate_data → run_analysis → run_ml_model
-```
+## Author
 
-Runs daily at 01:00 UTC via Apache Airflow on Docker.
-
----
-
-## 👤 Author
-
-**Meshal Ahmad**  
-Data Engineer
-
-[![GitHub](https://img.shields.io/badge/GitHub-meshal--ahmad-blue)](https://github.com/meshal-ahmad)
+Meshal Ahmad, Data Engineer. [GitHub](https://github.com/meshal-ahmad)
