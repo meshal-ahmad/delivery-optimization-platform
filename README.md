@@ -30,11 +30,12 @@ flowchart LR
 
 Airflow runs three tasks in order: `dbt_build` → `train_delay_model` → `train_demand_model`.
 
-![Airflow pipeline](docs/airflow-pipeline.png)
+![Airflow pipeline](docs/airflow-pipeline.jpeg)
+
 
 ## Dashboard
 
-![Dashboard](docs/dashboard.png)
+![Dashboard](docs/dashboard.jpeg)
 
 ## Results
 
